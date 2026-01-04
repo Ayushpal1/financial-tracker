@@ -1,0 +1,206 @@
+import { useMemo, useState } from "react";
+import LineChartView from "../chart/LineChartView";
+// import LineEditor from "../editor/LineEditor";
+import SalaryEditor from "./SalaryEditor";
+import InvestmentEditor from "../editor/InvestmentEditor";
+import TimelineControls from "./TimelineControls";
+import ExpenseEditor from "../editor/ExpenseEditor";
+
+/*const MONTHS = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+];*/
+
+export default function Dashboard() {
+
+  // variable Declarations
+  const NOW = new Date();
+  const START_YEAR = NOW.getFullYear();
+  const START_MONTH = NOW.getMonth(); // 0-based
+
+  const [salary, setSalary] = useState({
+    monthlySalary: 80000,
+    startMonthIndex: 0
+  });
+
+  /*const [investmentConfig, setInvestmentConfig] = useState({
+    annualReturnRate: 12 // %
+    // const getMonthlyRate : (annualRate) => annualRate / 12 / 100;
+  });*/
+
+  const [timelineConfig, setTimelineConfig] = useState({
+    totalYears: 20,       // simulation length TODO : Bug is present here. max limit is only 10 years in chart.
+    viewStartMonth: 0,    // slider controlled
+    viewLength: 12        // months visible
+  });
+
+  const totalMonths = timelineConfig.totalYears * 12; // 240 months 
+
+
+  const [transactions, setTransactions] = useState([
+    {
+      id: crypto.randomUUID(),
+      name: "Netflix",
+      category: "Entertainment",
+      type: "expense",
+      color: "#ff4d4f",
+      monthly: Array(totalMonths).fill(499)
+    }
+  ]);
+
+  const expenses = transactions.filter(t => t.type === "expense");
+  const investments = transactions.filter(t => t.type === "investment");
+
+  const simulationResult = useMemo(() => {
+    const totalMonths = timelineConfig.totalYears * 12;
+
+    const expenses = Array(totalMonths).fill(0);
+    const savings = Array(totalMonths).fill(0);
+    const investmentValue = Array(totalMonths).fill(0);
+
+    //expense timeline
+    transactions
+      .filter(t => t.type === "expense")
+      .forEach(t => {
+        t.monthly.forEach((v, i) => {
+          for (let m = i; m < totalMonths; m += 12) {
+            expenses[m] += v;
+          }
+        });
+      });
+
+    let cash = 0;
+    let portfolio = 0;
+
+    for (let m = 0; m < totalMonths; m++) {
+      // Salary
+      if (m >= salary.startMonthIndex) {
+        cash += salary.monthlySalary;
+      }
+
+      // Expenses
+      cash -= expenses[m];
+
+      //Monthly investments
+      transactions
+        .filter(t => t.type === "investment" && t.investmentKind === "monthly")
+        .forEach(inv => {
+          if (m >= inv.startMonth) {
+            cash -= inv.amount;
+
+            portfolio += inv.amount;
+            portfolio *= (1 + getMonthlyRate(inv.annualReturnRate));
+          }
+        });
+
+      //One-time investments
+      transactions
+        .filter(t => t.type === "investment" && t.investmentKind === "onetime")
+        .forEach(inv => {
+          if (m === inv.startMonth) {
+            cash -= inv.amount;
+            portfolio += inv.amount;
+          }
+          if (m > inv.startMonth) {
+            portfolio *= (1 + getMonthlyRate(inv.annualReturnRate));
+          }
+        });
+
+      savings[m] = Math.round(cash);
+      investmentValue[m] = Math.round(portfolio);
+    }
+
+    return { savings, investmentValue };
+  }, [transactions, salary, timelineConfig]);
+
+
+  const chartLines = useMemo(() => {
+    const { viewStartMonth, viewLength } = timelineConfig;
+    const end = Math.min(viewStartMonth + viewLength, totalMonths);
+
+    const labels = [];
+    const yearMarkers = [];
+
+    let lastYear = null;
+
+    for (let i = viewStartMonth; i < end; i++) {
+      const { month, year } = getMonthYearLabel(
+        START_YEAR,
+        START_MONTH,
+        i
+      );
+
+      labels.push(month);
+
+      // Show year, only when it changes
+      yearMarkers.push(
+        year !== lastYear ? year : ""
+      );
+
+      lastYear = year;
+    }
+
+    return [
+      {
+        name: "Savings",
+        color: "#52c41a",
+        monthly: simulationResult.savings.slice(viewStartMonth, end),
+        labels,
+        years: yearMarkers
+      },
+      {
+        name: "Investment Value",
+        color: "#597ef7",
+        monthly: simulationResult.investmentValue.slice(viewStartMonth, end),
+        labels,
+        years: yearMarkers
+      }
+    ];
+  }, [simulationResult, timelineConfig]);
+
+
+  function getMonthYearLabel(baseYear, baseMonth, offset) {
+    const date = new Date(baseYear, baseMonth + offset, 1);
+    return {
+      month: date.toLocaleString("default", { month: "short" }),
+      year: date.getFullYear()
+    };
+  }
+
+
+  return (
+    <div style={{ padding: 24 }}>
+      <h2>Personal Finance Overview</h2>
+
+      <SalaryEditor salary={salary} onChange={setSalary} />
+
+      <TimelineControls
+        config={timelineConfig}
+        onChange={setTimelineConfig}
+        maxMonths={totalMonths}
+      />
+
+      <LineChartView lines={chartLines} />
+
+      <hr />
+
+      <ExpenseEditor
+        expenses={expenses}
+        onChange={updated =>
+          setTransactions([...updated, ...investments])
+        }
+      />
+
+      <hr />
+
+      <InvestmentEditor
+        investments={investments}
+        onChange={updated =>
+          setTransactions([...expenses, ...updated])
+        }
+      />
+
+    </div>
+  );
+
+}
