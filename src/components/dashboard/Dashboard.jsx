@@ -62,6 +62,7 @@ export default function Dashboard() {
     const expenses = Array(totalMonths).fill(0);
     const savings = Array(totalMonths).fill(0);
     const investmentValue = Array(totalMonths).fill(0);
+    const salaryArray = Array(totalMonths).fill(salary.monthlySalary);
 
     //expense timeline
     transactions
@@ -115,7 +116,7 @@ export default function Dashboard() {
       investmentValue[m] = Math.round(portfolio);
     }
 
-    return { savings, investmentValue, expenses };
+    return { savings, investmentValue, expenses , salaryArray};
   }, [transactions, salary, timelineConfig]);
 
 
@@ -164,6 +165,13 @@ export default function Dashboard() {
         name: "Expenses",
         color: "#f75959ff",
         monthly: simulationResult.expenses.slice(viewStartMonth, end),
+        labels,
+        years: yearMarkers
+      },
+      {
+        name: "Salary",
+        color: "#ba59f7ff",
+        monthly: simulationResult.salaryArray.slice(viewStartMonth, end),
         labels,
         years: yearMarkers
       }
