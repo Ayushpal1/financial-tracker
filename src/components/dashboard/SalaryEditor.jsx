@@ -14,6 +14,17 @@ export default function SalaryEditor({ salary, onChange }) {
         />
       </label>
 
+      <label>
+        Yearly Increment %
+        <input
+          type="number"
+          value={salary.yearlyIncrementRate}
+          onChange={e =>
+            onChange({ ...salary, yearlyIncrementRate: Number(e.target.value) })
+          }
+        />
+      </label>
+
       <label style={{ marginLeft: 12 }}>
         Start Month
         <select

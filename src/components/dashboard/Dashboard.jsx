@@ -23,6 +23,7 @@ export default function Dashboard() {
 
   const [salary, setSalary] = useState({
     monthlySalary: 80000,
+    yearlyIncrementRate: 0, // %
     startMonthIndex: 0
   });
 
@@ -54,6 +55,7 @@ export default function Dashboard() {
   // separate the expenses and investments.
   const expenses = transactions.filter(t => t.type === "expense");
   const investments = transactions.filter(t => t.type === "investment");
+  // const income = transactions.filter(t => t.type === "income");
 
   const simulationResult = useMemo(() => {
     // const totalMonths = timelineConfig.totalYears * 12;
@@ -62,7 +64,15 @@ export default function Dashboard() {
     const expenses = Array(totalMonths).fill(0);
     const savings = Array(totalMonths).fill(0);
     const investmentValue = Array(totalMonths).fill(0);
-    const salaryArray = Array(totalMonths).fill(salary.monthlySalary);
+    const salaryArray = Array(totalMonths).fill(salary.monthlySalary); //salaray timeline
+    for (let i = 12; i < salaryArray.length; i++) {
+      if(i % 12 === 0){
+        salaryArray[i] = Math.round(salaryArray[i - 1] * (1 + salary.yearlyIncrementRate / 100));
+      }else{
+        salaryArray[i] = salaryArray[i - 1];
+      }
+    }
+
 
     //expense timeline
     transactions
@@ -112,11 +122,21 @@ export default function Dashboard() {
           }
         });
 
+      /*let newSalary = salary[0].monthlySalary;
+
+      transactions
+        .filter(t => t.type === "income")
+        .forEach(sal => {
+          if (sal.startMonthIndex % 12 === 0) {
+            newSalary = newSalary
+          }
+        })*/
+
       savings[m] = Math.round(cash);
       investmentValue[m] = Math.round(portfolio);
     }
 
-    return { savings, investmentValue, expenses , salaryArray};
+    return { savings, investmentValue, expenses, salaryArray };
   }, [transactions, salary, timelineConfig]);
 
 
