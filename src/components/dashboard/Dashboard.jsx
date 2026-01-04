@@ -18,15 +18,17 @@ export default function Dashboard() {
   const START_YEAR = NOW.getFullYear();
   const START_MONTH = NOW.getMonth(); // 0-based
 
+
+  const getMonthlyRate = (annualRate) => annualRate / 12 / 100; // this is calculating interest on interest. change it to implement both.
+
   const [salary, setSalary] = useState({
     monthlySalary: 80000,
     startMonthIndex: 0
   });
 
-  /*const [investmentConfig, setInvestmentConfig] = useState({
-    annualReturnRate: 12 // %
-    // const getMonthlyRate : (annualRate) => annualRate / 12 / 100;
-  });*/
+  const [investmentConfig, setInvestmentConfig] = useState({
+    annualReturnRate: 12, // %
+  });
 
   const [timelineConfig, setTimelineConfig] = useState({
     totalYears: 20,       // simulation length TODO : Bug is present here. max limit is only 10 years in chart.
@@ -36,8 +38,9 @@ export default function Dashboard() {
 
   const totalMonths = timelineConfig.totalYears * 12; // 240 months 
 
-
+  // transactions are divided into two parts expense and investment.
   const [transactions, setTransactions] = useState([
+    // just a single transaction.
     {
       id: crypto.randomUUID(),
       name: "Netflix",
@@ -48,12 +51,14 @@ export default function Dashboard() {
     }
   ]);
 
+  // separate the expenses and investments.
   const expenses = transactions.filter(t => t.type === "expense");
   const investments = transactions.filter(t => t.type === "investment");
 
   const simulationResult = useMemo(() => {
-    const totalMonths = timelineConfig.totalYears * 12;
+    // const totalMonths = timelineConfig.totalYears * 12;
 
+    // initialize array of totalMonths for expense, savings, investment to be zero initially.
     const expenses = Array(totalMonths).fill(0);
     const savings = Array(totalMonths).fill(0);
     const investmentValue = Array(totalMonths).fill(0);
@@ -64,7 +69,7 @@ export default function Dashboard() {
       .forEach(t => {
         t.monthly.forEach((v, i) => {
           for (let m = i; m < totalMonths; m += 12) {
-            expenses[m] += v;
+            expenses[m] += v;  // expenses are cumulative here. maybe change it.
           }
         });
       });
@@ -75,7 +80,7 @@ export default function Dashboard() {
     for (let m = 0; m < totalMonths; m++) {
       // Salary
       if (m >= salary.startMonthIndex) {
-        cash += salary.monthlySalary;
+        cash = salary.monthlySalary;  // salary is cumulative with savings. change it.
       }
 
       // Expenses
@@ -86,10 +91,10 @@ export default function Dashboard() {
         .filter(t => t.type === "investment" && t.investmentKind === "monthly")
         .forEach(inv => {
           if (m >= inv.startMonth) {
-            cash -= inv.amount;
+            cash -= inv.amount;  // decreasing from the cumulative cash. change it.
 
             portfolio += inv.amount;
-            portfolio *= (1 + getMonthlyRate(inv.annualReturnRate));
+            portfolio *= (1 + getMonthlyRate(inv.annualReturnRate));  // multiplication is there to add and get the interest amount 
           }
         });
 
@@ -110,7 +115,7 @@ export default function Dashboard() {
       investmentValue[m] = Math.round(portfolio);
     }
 
-    return { savings, investmentValue };
+    return { savings, investmentValue, expenses };
   }, [transactions, salary, timelineConfig]);
 
 
@@ -152,6 +157,13 @@ export default function Dashboard() {
         name: "Investment Value",
         color: "#597ef7",
         monthly: simulationResult.investmentValue.slice(viewStartMonth, end),
+        labels,
+        years: yearMarkers
+      },
+      {
+        name: "Expenses",
+        color: "#f75959ff",
+        monthly: simulationResult.expenses.slice(viewStartMonth, end),
         labels,
         years: yearMarkers
       }
