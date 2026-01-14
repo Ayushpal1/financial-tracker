@@ -24,7 +24,8 @@ export default function Dashboard() {
   const [salary, setSalary] = useState({
     monthlySalary: 80000,
     yearlyIncrementRate: 0, // %
-    startMonthIndex: 0
+    startMonthIndex: 0,
+    pf : 0
   });
 
   const [investmentConfig, setInvestmentConfig] = useState({
@@ -65,6 +66,7 @@ export default function Dashboard() {
     const savings = Array(totalMonths).fill(0);
     const investmentValue = Array(totalMonths).fill(0);
     const salaryArray = Array(totalMonths).fill(salary.monthlySalary); //salaray timeline
+    const pfArray = Array(totalMonths).fill(salary.pf);
     for (let i = 12; i < salaryArray.length; i++) {
       if(i % 12 === 0){
         salaryArray[i] = Math.round(salaryArray[i - 1] * (1 + salary.yearlyIncrementRate / 100));
@@ -73,6 +75,15 @@ export default function Dashboard() {
       }
     }
 
+    //deducts pf from salary
+    for(let i = 0; i < salaryArray.length; i++){
+      salaryArray[i] = salaryArray[i] - salary.pf;
+    }
+
+    //adds monthly pf to pf timeline
+    for(let i=1; i<pfArray.length; i++){
+      pfArray[i] = pfArray[i-1] + salary.pf; 
+    }
 
     //expense timeline
     transactions
@@ -136,7 +147,7 @@ export default function Dashboard() {
       investmentValue[m] = Math.round(portfolio);
     }
 
-    return { savings, investmentValue, expenses, salaryArray };
+    return { savings, investmentValue, expenses, salaryArray, pfArray };
   }, [transactions, salary, timelineConfig]);
 
 
@@ -192,6 +203,13 @@ export default function Dashboard() {
         name: "Salary",
         color: "#ba59f7ff",
         monthly: simulationResult.salaryArray.slice(viewStartMonth, end),
+        labels,
+        years: yearMarkers
+      },
+      {
+        name: "pf",
+        color: "#f7d159ff",
+        monthly: simulationResult.pfArray.slice(viewStartMonth, end),
         labels,
         years: yearMarkers
       }

@@ -25,6 +25,17 @@ export default function SalaryEditor({ salary, onChange }) {
         />
       </label>
 
+      <label>
+        PF : 
+        <input
+          type="number"
+          value={salary.pf}
+          onChange={e =>
+            onChange({ ...salary, pf: Number(e.target.value) })
+          }
+        />
+      </label>
+
       <label style={{ marginLeft: 12 }}>
         Start Month
         <select
