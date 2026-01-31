@@ -143,7 +143,7 @@ export default function Dashboard() {
           }
         })*/
 
-      savings[m] = Math.round(cash);
+      savings[m] = Math.round((savings[m - 1] || 0) + cash); //savings is cumulative
       investmentValue[m] = Math.round(portfolio);
     }
 
