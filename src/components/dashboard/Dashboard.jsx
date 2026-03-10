@@ -5,6 +5,7 @@ import SalaryEditor from "./SalaryEditor";
 import InvestmentEditor from "../editor/InvestmentEditor";
 import TimelineControls from "./TimelineControls";
 import ExpenseEditor from "../editor/ExpenseEditor";
+import ExistingInfoEditor from "../editor/ExistingInfoEditor";
 
 /*const MONTHS = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -21,9 +22,10 @@ export default function Dashboard() {
 
   const getMonthlyRate = (annualRate) => annualRate / 12 / 100; // this is calculating interest on interest. change it to implement both.
 
+  // state declarations
   const [salary, setSalary] = useState({
     monthlySalary: 80000,
-    yearlyIncrementRate: 0, // %
+    yearlyIncrementRate: 1, // %
     startMonthIndex: 0,
     pf : 0
   });
@@ -50,8 +52,18 @@ export default function Dashboard() {
       type: "expense",
       color: "#ff4d4f",
       monthly: Array(totalMonths).fill(499)
+    },
+    {
+      id: crypto.randomUUID(),
+      name: "Airtel",
+      category: "Bills",
+      type: "expense",
+      color: "#ff4d4f",
+      monthly: Array(totalMonths).fill(2000)
     }
   ]);
+
+  const [initialSavings, setInitialSavings] = useState(400000);
 
   // separate the expenses and investments.
   const expenses = transactions.filter(t => t.type === "expense");
@@ -105,6 +117,10 @@ export default function Dashboard() {
         cash = salary.monthlySalary;  // salary is cumulative with savings. change it.
       }
 
+      if(m == 0){
+        cash += initialSavings; // adding initial savings to the cash in hand for the first month.
+      }
+
       // Expenses
       cash -= expenses[m];
 
@@ -148,7 +164,7 @@ export default function Dashboard() {
     }
 
     return { savings, investmentValue, expenses, salaryArray, pfArray };
-  }, [transactions, salary, timelineConfig]);
+  }, [transactions, salary, timelineConfig, initialSavings]);
 
 
   const chartLines = useMemo(() => {
@@ -229,6 +245,8 @@ export default function Dashboard() {
   return (
     <div style={{ padding: 24 }}>
       <h2>Personal Finance Overview</h2>
+
+      <ExistingInfoEditor initialSavings={initialSavings} onChange={setInitialSavings} />
 
       <SalaryEditor salary={salary} onChange={setSalary} />
 
